@@ -1,0 +1,1621 @@
+RULEWEAVE AI - SOURCE INSPECTION
+
+
+========== .\src\lib\api.ts ==========
+import axios from "axios";
+
+const API_BASE = "http://localhost:8000/api/v1";
+export const api = axios.create({
+  baseURL: API_BASE,
+  headers: { "Content-Type": "application/json" },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("rw_access_token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+
+========== .\src\App.tsx ==========
+
+import { BrowserRouter, Navigate, Route, Routes, Outlet } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppShell } from './components/AppShell';
+import { LandingPage } from './pages/LandingPage';
+import { AuthPage } from './pages/AuthPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { WorkspacePage } from './pages/WorkspacePage';
+import { ChangeIntelligencePage } from './pages/ChangeIntelligencePage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: false }
+  }
+});
+
+function ProtectedRoute() {
+  const token = localStorage.getItem('rw_access_token');
+  return token ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+function GuestRoute({ children }: { children: React.ReactNode }) {
+  const token = localStorage.getItem('rw_access_token');
+  return token ? <Navigate to="/app" replace /> : <>{children}</>;
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+
+          <Route path="/login" element={
+            <GuestRoute><AuthPage mode="login" /></GuestRoute>
+          } />
+
+          <Route path="/register" element={
+            <GuestRoute><AuthPage mode="register" /></GuestRoute>
+          } />
+
+          <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/app" element={<AppShell />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="changes" element={<ChangeIntelligencePage />} />
+              {[
+                'feed', 'explorer', 'impact', 'agents', 'knowledge',
+                'sources', 'archives', 'notifications', 'saved',
+                'interests', 'reports', 'profile', 'settings',
+                'admin', 'monitoring', 'versions', 'verification'
+              ].map(path => (
+                <Route key={path} path={path} element={<WorkspacePage />} />
+              ))}
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}
+
+
+========== .\src\pages\DashboardPage.tsx ==========
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BellRing, Bot, CalendarClock, CheckCircle2, ChevronRight, CircleAlert, FileDiff, FileText, Globe2, Plus, Radar, ShieldCheck, Sparkles, TrendingUp, Zap } from 'lucide-react';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import { Link } from 'react-router-dom';
+
+const trend=[{m:'Jan',v:18},{m:'Feb',v:24},{m:'Mar',v:21},{m:'Apr',v:35},{m:'May',v:31},{m:'Jun',v:46},{m:'Jul',v:42},{m:'Aug',v:58},{m:'Sep',v:51},{m:'Oct',v:67},{m:'Nov',v:61},{m:'Dec',v:78}];
+const activity=[{tag:'FINANCE',color:'violet',title:'Revised MSME Credit Guarantee Framework',desc:'Ministry of Finance · Modified eligibility threshold',time:'18 min ago',severity:'High'},{tag:'ENVIRONMENT',color:'green',title:'Plastic Waste Management Rules — Amendment',desc:'MoEFCC · New compliance clause detected',time:'1 hr ago',severity:'Medium'},{tag:'EDUCATION',color:'blue',title:'National Scholarship Portal Guidelines 2026',desc:'Ministry of Education · Deadline updated',time:'3 hrs ago',severity:'High'}];
+export function DashboardPage(){return <div className="dashboard-page"><div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-dot"/> MONDAY, 07 DECEMBER 2026</div><h1>Your policy landscape, <em>in focus.</em></h1><p className="page-subtitle">Good afternoon, Kavya. Here’s what’s happening across the policies you follow.</p></div><Link className="primary-btn" to="/app/explorer"><Plus size={16}/> Explore policies</Link></div>
+ <div className="hero-insight"><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-copy"><div className="hero-kicker"><Sparkles size={14}/> YOUR DAILY INTELLIGENCE BRIEF</div><h2>3 important changes need<br/>your attention today.</h2><p>Our monitoring network reviewed 126 sources overnight and found updates across 3 of your interest areas.</p><Link to="/app/feed" className="hero-link">Review your briefing <ArrowRight size={15}/></Link></div><div className="hero-metric"><div className="hero-ring"><span>94<small>%</small></span></div><small>RELEVANCE SCORE</small><b>High signal quality</b><span className="hero-metric-note"><CheckCircle2 size={13}/> 2 sources verified</span></div></div>
+ <div className="stats-grid"><Stat icon={FileText} label="Policies tracked" value="1,284" change="12.8%" detail="vs. last month"/><Stat icon={FileDiff} label="Changes detected" value="86" change="8.4%" detail="this month"/><Stat icon={ShieldCheck} label="Verified updates" value="72" change="96.2%" detail="verification rate"/><Stat icon={BellRing} label="Actionable alerts" value="09" change="3 new" detail="awaiting review"/></div>
+ <div className="dashboard-grid"><section className="panel trend-panel"><div className="panel-heading"><div><div className="section-kicker">ACTIVITY OVERVIEW</div><h3>Policy change activity</h3><p>Detected changes across your monitored categories</p></div><button className="select-pill">Last 12 months <ChevronRight size={13}/></button></div><div className="chart-legend"><span><i/> Detected changes</span><b>+18.6% <ArrowUpRight size={13}/></b></div><div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:12,right:8,left:-22,bottom:0}}><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8c70e8" stopOpacity={.25}/><stop offset="100%" stopColor="#8c70e8" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#eeedf3" vertical={false}/><XAxis dataKey="m" axisLine={false} tickLine={false} tick={{fill:'#9995a8',fontSize:11}} dy={9}/><Tooltip contentStyle={{border:'1px solid #eeeaf5',borderRadius:12,fontSize:12}}/><Area type="monotone" dataKey="v" stroke="#8c70e8" strokeWidth={2.5} fill="url(#trendFill)"/></AreaChart></ResponsiveContainer></div></section>
+ <section className="panel category-panel"><div className="panel-heading"><div><div className="section-kicker">YOUR WATCHLIST</div><h3>Interest coverage</h3><p>Categories you’re keeping an eye on</p></div><Link to="/app/interests" className="text-link">Manage <ArrowUpRight size={13}/></Link></div><div className="coverage-list"><Coverage name="Finance & taxation" count="248 policies" pct={82} color="purple"/><Coverage name="Education & skills" count="186 policies" pct={68} color="blue"/><Coverage name="Environment" count="143 policies" pct={54} color="green"/><Coverage name="Technology & data" count="96 policies" pct={42} color="orange"/></div><Link to="/app/explorer" className="subtle-link">Browse all categories <ArrowRight size={14}/></Link></section></div>
+ <div className="dashboard-grid lower-grid"><section className="panel activity-panel"><div className="panel-heading"><div><div className="section-kicker">LATEST SIGNALS</div><h3>Recent policy updates</h3><p>New intelligence from your monitored sources</p></div><Link to="/app/feed" className="text-link">View all <ArrowUpRight size={13}/></Link></div><div className="activity-list">{activity.map(a=><div className="activity-item" key={a.title}><div className={'activity-icon '+a.color}><FileDiff size={17}/></div><div className="activity-content"><div className="activity-meta"><span className={'tag '+a.color}>{a.tag}</span><span className="activity-time">{a.time}</span></div><b>{a.title}</b><p>{a.desc}</p></div><span className={'severity '+(a.severity==='High'?'high':'medium')}>{a.severity}</span><ChevronRight className="activity-chevron" size={16}/></div>)}</div></section>
+ <section className="panel system-panel"><div className="panel-heading"><div><div className="section-kicker">AUTOMATION STATUS</div><h3>Your intelligence network</h3><p>Live operational overview</p></div><span className="live-pill"><i/> LIVE</span></div><div className="system-score"><div><b>All systems</b><small>Running smoothly</small></div><strong>98.4<span>%</span></strong></div><div className="system-row"><span><Radar size={15}/> Active sources</span><b>126 / 130 <i className="good-check"><CheckCircle2 size={13}/></i></b></div><div className="system-row"><span><Bot size={15}/> Agent workflows</span><b>7 active <i className="good-check"><CheckCircle2 size={13}/></i></b></div><div className="system-row"><span><CalendarClock size={15}/> Next scan</span><b>In 14 minutes</b></div><div className="system-row"><span><Globe2 size={15}/> Source health</span><b className="green-text">Healthy</b></div><Link to="/app/agents" className="system-link">Open agent studio <ArrowRight size={14}/></Link></section></div>
+ <div className="bottom-callout"><div className="callout-icon"><Zap size={19}/></div><div><b>Make your intelligence more relevant</b><p>Fine-tune your topics, regions and alert priorities to see the updates that matter most.</p></div><Link to="/app/interests">Personalise workspace <ArrowRight size={14}/></Link></div>
+ </div>}
+function Stat({icon:Icon,label,value,change,detail}:{icon:any;label:string;value:string;change:string;detail:string}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><div><Icon size={17}/></div></div><div className="stat-bottom"><strong>{value}</strong><span className="stat-change"><TrendingUp size={12}/>{change}</span></div><small>{detail}</small></div>}
+function Coverage({name,count,pct,color}:{name:string;count:string;pct:number;color:string}){return <div className="coverage-item"><div className="coverage-top"><b>{name}</b><span>{count}</span></div><div className="progress-track"><i className={color} style={{width:pct+'%'}}/></div></div>}
+
+
+========== .\src\pages\WorkspacePage.tsx ==========
+import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Activity, AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, Bot, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3, Download, ExternalLink, FileCheck2, FileSearch, FileText, Filter, Globe2, Layers3, LockKeyhole, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, UploadCloud, Workflow, X } from 'lucide-react';
+
+type Config={title:string;eyebrow:string;desc:string;action:string;stats:[string,string,string][];tabs:string[];items:{name:string;meta:string;status:string;detail:string;tag:string}[];intro:string;};
+const configs:Record<string,Config>={
+ feed:{title:'Your intelligence feed',eyebrow:'PERSONALISED INTELLIGENCE',desc:'A focused stream of policy developments ranked by your interests, relevance and potential impact.',action:'Manage interests',stats:[['New updates','18','+6 today'],['High priority','04','Need attention'],['Categories','06','Following']],tabs:['All updates','High priority','Following','Read later'],intro:'Your latest signals',items:[{name:'MSME Credit Guarantee Scheme — revised eligibility',meta:'Ministry of Finance · 42 min ago',status:'High priority',detail:'Income eligibility threshold updated. Potentially affects small enterprise applicants.',tag:'FINANCE'},{name:'National Education Policy implementation note',meta:'Ministry of Education · 2 hours ago',status:'New update',detail:'New implementation guidance added for vocational education pathways.',tag:'EDUCATION'},{name:'E-Waste Management Rules — schedule update',meta:'MoEFCC · 5 hours ago',status:'Review',detail:'Compliance timeline and reporting requirements have been revised.',tag:'ENVIRONMENT'}]},
+ explorer:{title:'Policy explorer',eyebrow:'DISCOVER & RESEARCH',desc:'Search, filter and explore policy documents from official government departments and institutions.',action:'Advanced search',stats:[['Indexed policies','1,284','Across 18 departments'],['Added this month','42','New documents'],['Departments','18','Connected']],tabs:['All policies','Recently added','Trending','Bookmarked'],intro:'Explore policy library',items:[{name:'Digital Personal Data Protection Rules, 2025',meta:'Ministry of Electronics & IT · 14 Nov 2026',status:'Updated',detail:'Data governance, consent management and organisational obligations.',tag:'TECHNOLOGY'},{name:'PM Vishwakarma Scheme — Operational Guidelines',meta:'Ministry of MSME · 08 Nov 2026',status:'Active',detail:'Eligibility, benefits, training and credit support provisions.',tag:'MSME'},{name:'National Green Hydrogen Mission',meta:'Ministry of New & Renewable Energy · 01 Nov 2026',status:'Active',detail:'Programme framework, incentives and implementation milestones.',tag:'ENERGY'}]},
+ impact:{title:'Impact analysis',eyebrow:'UNDERSTAND THE CONSEQUENCES',desc:'Translate policy amendments into clear, evidence-backed implications for affected groups.',action:'Generate impact report',stats:[['Analyses generated','34','This quarter'],['High impact','08','Across 4 sectors'],['Awaiting review','05','Human checkpoints']],tabs:['All analyses','High impact','Needs review','Completed'],intro:'Recent impact assessments',items:[{name:'MSME Credit Guarantee Scheme',meta:'Analysis · 07 Dec 2026',status:'High impact',detail:'Potential effect on micro and small enterprises due to revised financial eligibility conditions.',tag:'FINANCIAL'},{name:'Scholarship eligibility amendment',meta:'Analysis · 06 Dec 2026',status:'Medium impact',detail:'Changes may affect applicants whose household income falls near the updated threshold.',tag:'ELIGIBILITY'},{name:'E-Waste compliance schedule',meta:'Analysis · 04 Dec 2026',status:'Review needed',detail:'Updated reporting deadlines require confirmation against the official notification.',tag:'DEADLINE'}]},
+ agents:{title:'AI agent studio',eyebrow:'AUTONOMOUS WORKFLOWS',desc:'Observe the specialised agents that monitor, extract, compare, verify and explain policy changes.',action:'Run workflow',stats:[['Registered agents','07','Specialised roles'],['Runs today','128','Across workflows'],['Success rate','98.4%','Last 7 days']],tabs:['Agent overview','Workflow runs','Execution logs','Configuration'],intro:'Your agent workforce',items:[{name:'Monitoring agent',meta:'Source discovery & change detection',status:'Running',detail:'Scans configured official sources, RSS feeds and document endpoints.',tag:'MONITOR'},{name:'Extraction agent',meta:'Document understanding pipeline',status:'Running',detail:'Extracts clauses, entities, dates, thresholds and section references.',tag:'EXTRACT'},{name:'Comparison agent',meta:'Version comparison & classification',status:'Idle',detail:'Compares new and historical versions to classify clause-level changes.',tag:'COMPARE'},{name:'Verification agent',meta:'Evidence and citation validation',status:'Running',detail:'Checks generated findings against source passages and page references.',tag:'VERIFY'}]},
+ knowledge:{title:'Knowledge & RAG workspace',eyebrow:'EVIDENCE-BASED QUESTION ANSWERING',desc:'Search across ingested policy documents and inspect the evidence behind every generated answer.',action:'Ask a policy question',stats:[['Documents indexed','862','In knowledge base'],['Text chunks','24.6k','Vectorised'],['Retrieval quality','92.8%','Evaluation score']],tabs:['Ask a question','Semantic search','Indexed documents','Retrieval history'],intro:'Knowledge base documents',items:[{name:'Digital Personal Data Protection Rules, 2025',meta:'PDF · 46 pages · Indexed 06 Dec',status:'Indexed',detail:'Chunks 128 · 4 metadata fields · 12 sections detected.',tag:'TECHNOLOGY'},{name:'MSME Credit Guarantee Scheme',meta:'PDF · 32 pages · Indexed 05 Dec',status:'Indexed',detail:'Chunks 94 · 3 metadata fields · 9 sections detected.',tag:'FINANCE'},{name:'Plastic Waste Management Rules',meta:'PDF · 58 pages · Indexed 03 Dec',status:'Processing',detail:'OCR and section extraction queued for processing.',tag:'ENVIRONMENT'}]},
+ sources:{title:'Official source registry',eyebrow:'TRUSTED INFORMATION NETWORK',desc:'Manage official websites, RSS feeds and document repositories monitored by RuleWeave.',action:'Add source',stats:[['Registered sources','130','Across 18 departments'],['Healthy sources','126','96.9% uptime'],['Needs attention','04','Review connection']],tabs:['All sources','Healthy','Needs attention','Departments'],intro:'Connected information sources',items:[{name:'Ministry of Finance — Notifications',meta:'finmin.gov.in · RSS + Website',status:'Healthy',detail:'Last successful scan 18 minutes ago · Average response 420 ms.',tag:'GOVERNMENT'},{name:'Ministry of Education — Circulars',meta:'education.gov.in · Website monitor',status:'Healthy',detail:'Last successful scan 34 minutes ago · 2 document endpoints.',tag:'GOVERNMENT'},{name:'MoEFCC — Rules & Notifications',meta:'moef.gov.in · RSS + PDF discovery',status:'Degraded',detail:'Latest scan returned a timeout. Retry scheduled.',tag:'GOVERNMENT'}]},
+ monitoring:{title:'Monitoring operations',eyebrow:'SCHEDULED DISCOVERY',desc:'Track scheduled scans, ingestion activity, retries and the health of automated monitoring jobs.',action:'Create monitoring job',stats:[['Scheduled jobs','24','Across categories'],['Completed today','118','Successful scans'],['Failed / retried','03','Needs inspection']],tabs:['Job overview','Schedules','Run history','Failures'],intro:'Monitoring jobs',items:[{name:'Central government notifications',meta:'Every 30 minutes · 42 sources',status:'Running',detail:'Last run 18:20 · 42 sources checked · 3 new documents.',tag:'SCHEDULED'},{name:'Education policy circulars',meta:'Every 2 hours · 16 sources',status:'Scheduled',detail:'Next run at 20:00 · Incremental document discovery.',tag:'SCHEDULED'},{name:'Environment rules & amendments',meta:'Every 1 hour · 21 sources',status:'Retry queued',detail:'Previous run timed out. Automatic retry is queued.',tag:'RETRY'}]},
+ archives:{title:'Policy archives',eyebrow:'YOUR HISTORICAL RECORD',desc:'Explore previously ingested policy documents, archived notifications and historical records.',action:'Browse archive',stats:[['Archived policies','946','Historical records'],['Versions preserved','2,418','Immutable snapshots'],['Years covered','2018–26','Archive range']],tabs:['All records','By department','By year','Recently archived'],intro:'Recently archived policies',items:[{name:'National Solar Mission — Programme Guidelines',meta:'MNRE · Archived 02 Dec 2026',status:'Archived',detail:'Superseded by revised programme guidance. 3 historical versions preserved.',tag:'ENERGY'},{name:'Startup India Seed Fund Scheme',meta:'DPIIT · Archived 28 Nov 2026',status:'Archived',detail:'Historical version retained with document hash and source metadata.',tag:'STARTUP'},{name:'Data Centre Policy — Draft Framework',meta:'MeitY · Archived 21 Nov 2026',status:'Draft',detail:'Consultation draft retained separately from notified policy records.',tag:'TECHNOLOGY'}]},
+ versions:{title:'Policy version history',eyebrow:'IMMUTABLE DOCUMENT TIMELINE',desc:'Trace every available version, compare revisions and retrieve the original source document.',action:'Compare versions',stats:[['Version records','2,418','Preserved snapshots'],['Policies with history','612','Tracked over time'],['Comparisons','186','Generated']],tabs:['Version timeline','Recent changes','Document hashes','Archived versions'],intro:'Recently versioned policies',items:[{name:'MSME Credit Guarantee Scheme',meta:'Version 3 · Detected 07 Dec 2026',status:'New version',detail:'SHA-256 fingerprint recorded · Previous version v2 preserved.',tag:'FINANCE'},{name:'E-Waste Management Rules',meta:'Version 2 · Detected 06 Dec 2026',status:'New version',detail:'Document metadata and publication date updated.',tag:'ENVIRONMENT'},{name:'Scholarship Guidelines 2026',meta:'Version 4 · Detected 05 Dec 2026',status:'Verified',detail:'Version lineage verified against the official issuing source.',tag:'EDUCATION'}]},
+ notifications:{title:'Notification centre',eyebrow:'STAY A STEP AHEAD',desc:'Your personalised alerts, priority changes and delivery history in one place.',action:'Notification settings',stats:[['Unread alerts','09','3 high priority'],['Delivered today','18','In-app notifications'],['Saved for later','06','Your reading list']],tabs:['All notifications','Unread','High priority','Saved'],intro:'Recent notifications',items:[{name:'New eligibility threshold detected',meta:'MSME Credit Guarantee Scheme · 18 min ago',status:'Unread',detail:'A revised financial threshold may affect your saved MSME policy watchlist.',tag:'HIGH PRIORITY'},{name:'Policy source recovered',meta:'Ministry of Education · 1 hr ago',status:'Read',detail:'The official circular repository is responding normally after a temporary outage.',tag:'SYSTEM'},{name:'Deadline amendment verified',meta:'Scholarship Guidelines · 3 hrs ago',status:'Unread',detail:'A new deadline reference has been verified against the source document.',tag:'DEADLINE'}]},
+ saved:{title:'Saved policies',eyebrow:'YOUR RESEARCH LIBRARY',desc:'Keep important policies, changes and evidence close at hand for future reference.',action:'Find policies',stats:[['Saved policies','26','Across 5 categories'],['Saved changes','11','For follow-up'],['Collections','04','Curated lists']],tabs:['All saved','Policies','Changes','Collections'],intro:'Your saved items',items:[{name:'Digital Personal Data Protection Act',meta:'Policy · Saved 05 Dec 2026',status:'Saved',detail:'Personal collection · Technology and data governance.',tag:'TECHNOLOGY'},{name:'MSME Credit Guarantee Scheme',meta:'Policy change · Saved 03 Dec 2026',status:'Saved',detail:'Follow-up on revised financial eligibility criteria.',tag:'FINANCE'},{name:'National Education Policy 2020',meta:'Policy · Saved 29 Nov 2026',status:'Saved',detail:'Reference document for education policy tracking.',tag:'EDUCATION'}]},
+ interests:{title:'Your interests & preferences',eyebrow:'MAKE INTELLIGENCE PERSONAL',desc:'Tell RuleWeave what matters to you. Your interests shape relevance ranking, impact analysis and alerts.',action:'Save preferences',stats:[['Following topics','08','Across 4 categories'],['Regions','03','Selected areas'],['Alert priority','High','Your current setting']],tabs:['Topics & keywords','Regions','Alert preferences','Relevance tuning'],intro:'Your followed topics',items:[{name:'MSME finance & credit access',meta:'Finance · 12 matching policies',status:'Following',detail:'Keywords: MSME, credit guarantee, collateral, lending.',tag:'TOPIC'},{name:'Scholarship eligibility',meta:'Education · 8 matching policies',status:'Following',detail:'Keywords: scholarship, income criteria, student support.',tag:'TOPIC'},{name:'Data protection & privacy',meta:'Technology · 17 matching policies',status:'Following',detail:'Keywords: personal data, consent, data fiduciary.',tag:'TOPIC'}]},
+ reports:{title:'Intelligence reports',eyebrow:'TURN SIGNALS INTO DECISIONS',desc:'Create, review and export structured policy change and impact reports with source evidence.',action:'Create report',stats:[['Reports generated','34','All time'],['Ready to export','12','PDF reports'],['Scheduled reports','04','Active schedules']],tabs:['All reports','Impact reports','Change reports','Scheduled'],intro:'Recent reports',items:[{name:'Monthly Policy Intelligence — November 2026',meta:'Monthly digest · Generated 01 Dec 2026',status:'Ready',detail:'18 policy changes · 6 high-priority signals · 12 verified citations.',tag:'MONTHLY'},{name:'MSME Scheme Change Impact Assessment',meta:'Impact report · Generated 07 Dec 2026',status:'Draft',detail:'Includes before/after analysis, affected groups and source references.',tag:'IMPACT'},{name:'Environment Compliance Updates — Q4',meta:'Change report · Generated 28 Nov 2026',status:'Ready',detail:'9 amendments across 4 source departments.',tag:'CHANGE'}]},
+ profile:{title:'Your profile',eyebrow:'ACCOUNT & IDENTITY',desc:'Manage your personal information, workspace identity and account security.',action:'Edit profile',stats:[['Account status','Active','Workspace member'],['Member since','2026','Joined this year'],['Security','Protected','JWT session']],tabs:['Personal details','Security','Sessions','Connected accounts'],intro:'Account overview',items:[{name:'Personal information',meta:'Name, email and profile preferences',status:'Configured',detail:'Update the identity details associated with your RuleWeave account.',tag:'PROFILE'},{name:'Password & authentication',meta:'Account security',status:'Protected',detail:'Password controls, reset options and multi-factor readiness.',tag:'SECURITY'},{name:'Active sessions',meta:'Session management',status:'1 active',detail:'Review signed-in devices and revoke sessions you no longer recognise.',tag:'SESSIONS'}]},
+ settings:{title:'Workspace settings',eyebrow:'CONFIGURE YOUR EXPERIENCE',desc:'Control application preferences, notification delivery, privacy and workspace configuration.',action:'Save settings',stats:[['Theme','System','Appearance'],['Notifications','Enabled','In-app alerts'],['Privacy','Standard','Data controls']],tabs:['General','Notifications','Privacy & security','Integrations'],intro:'Workspace configuration',items:[{name:'Appearance & accessibility',meta:'Theme, density and motion preferences',status:'Default',detail:'Choose light or dark appearance, contrast and reduced motion settings.',tag:'DISPLAY'},{name:'Notification delivery',meta:'In-app and email preferences',status:'Enabled',detail:'Choose which policy changes trigger an alert and how often.',tag:'ALERTS'},{name:'Privacy & data controls',meta:'Personal data and retention',status:'Review',detail:'Review data handling, export options and account deletion controls.',tag:'PRIVACY'}]},
+ admin:{title:'Admin control centre',eyebrow:'SYSTEM GOVERNANCE',desc:'A central operational view for user access, source health, agent activity and auditability.',action:'Open user management',stats:[['Workspace users','248','Registered accounts'],['System events','1,842','Last 24 hours'],['Review queue','07','Pending decisions']],tabs:['System overview','Users & roles','Audit logs','Manual review'],intro:'Administration activity',items:[{name:'Source health review',meta:'Operations · 07 Dec 2026',status:'4 attention',detail:'Inspect degraded sources and confirm retry status.',tag:'SOURCES'},{name:'Agent execution audit',meta:'AI operations · 07 Dec 2026',status:'Healthy',detail:'Review agent runs, retries, durations and execution traces.',tag:'AGENTS'},{name:'Manual verification queue',meta:'Governance · 07 Dec 2026',status:'7 pending',detail:'Human review is required for low-confidence or conflicting evidence.',tag:'REVIEW'}]},
+ verification:{title:'Evidence & verification',eyebrow:'TRUST EVERY FINDING',desc:'Inspect source passages, page-level citations, verification outcomes and human review checkpoints.',action:'Open review queue',stats:[['Verified findings','72','This month'],['Pending review','07','Human checkpoints'],['Evidence coverage','96.2%','With citations']],tabs:['Verification queue','Verified findings','Evidence library','Review history'],intro:'Findings requiring attention',items:[{name:'MSME eligibility threshold amendment',meta:'Finance · 07 Dec 2026',status:'Verified',detail:'Official notification matched. Page 4 · Section 2.1 · Confidence 0.96.',tag:'EVIDENCE'},{name:'Environment compliance deadline',meta:'Environment · 06 Dec 2026',status:'Review needed',detail:'Source document contains conflicting date references. Human review requested.',tag:'REVIEW'},{name:'Scholarship application window',meta:'Education · 05 Dec 2026',status:'Verified',detail:'Deadline extracted and matched with official circular. Page 7 · Section 4.',tag:'EVIDENCE'}]}
+};
+export function WorkspacePage(){const path=useLocation().pathname.split('/').pop()||'feed';const c=configs[path]||configs.feed;const [tab,setTab]=useState(c.tabs[0]);const [query,setQuery]=useState('');const [showModal,setShowModal]=useState(false);const [toast,setToast]=useState('');const filtered=useMemo(()=>c.items.filter(i=>(i.name+' '+i.meta+' '+i.tag).toLowerCase().includes(query.toLowerCase())),[c.items,query]);const announce=(s:string)=>{setToast(s);window.setTimeout(()=>setToast(''),2600)};
+ return <div className="workspace-page"><div className="workspace-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/>{c.eyebrow}</div><h1>{c.title}</h1><p className="page-subtitle">{c.desc}</p></div><button className="primary-btn" onClick={()=>setShowModal(true)}><Plus size={16}/>{c.action}</button></div>
+ <div className="module-stats">{c.stats.map(([l,v,d],i)=><div className="module-stat" key={l}><span>{l}</span><b>{v}</b><small>{d}</small></div>)}</div>
+ {path==='knowledge'&&<div className="query-builder panel"><div className="query-icon"><Sparkles size={18}/></div><div className="query-body"><b>Ask your policy knowledge base</b><p>Get evidence-backed answers grounded in indexed official documents.</p><div className="query-input"><input placeholder="e.g. What changed in the latest MSME credit guarantee guidelines?"/><button onClick={()=>announce('Connect the RAG API to run a grounded query.')}>Ask <ArrowRight size={14}/></button></div></div></div>}
+ {path==='agents'&&<div className="agent-flow panel"><div className="panel-heading"><div><div className="section-kicker">LANGGRAPH ORCHESTRATION</div><h3>Policy intelligence pipeline</h3><p>Specialised agents coordinate through a shared workflow state</p></div><span className="live-pill"><i/> PREVIEW</span></div><div className="flow-nodes">{[['01','Monitor','Radar'],['02','Extract','FileSearch'],['03','Compare','GitCompare'],['04','Analyse','Activity'],['05','Verify','ShieldCheck'],['06','Personalise','Sparkles']].map(([n,t])=><div className="flow-node" key={n}><span>{n}</span><b>{t}</b></div>)}</div></div>}
+ {path==='sources'&&<div className="source-summary"><div><Globe2/><b>Official-first source policy</b><span>Only configured trusted sources are eligible for automated ingestion.</span></div><div><ShieldCheck/><b>Source verification</b><span>Every discovered document retains its origin and retrieval metadata.</span></div></div>}
+ <div className="panel list-panel"><div className="panel-heading list-panel-heading"><div><div className="section-kicker">{c.intro.toUpperCase()}</div><h3>{c.intro}</h3><p>Explore records and inspect the details behind each item</p></div><button className="outline-btn" onClick={()=>announce('Export will be enabled when report APIs are connected.')}><Download size={14}/> Export</button></div><div className="module-tabs">{c.tabs.map(t=><button key={t} className={tab===t?'selected':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="list-toolbar"><div className="list-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this workspace..."/></div><button className="filter-btn" onClick={()=>announce('Additional filters will be connected to the API.') }><Filter size={14}/> Filters <span>2</span></button><button className="filter-btn" onClick={()=>announce('Sorted by most recent first.')}><ArrowDownUp size={14}/> Sort</button></div><div className="record-list">{filtered.map((item,i)=><div className="record-row" key={item.name}><div className="record-leading"><div className={'record-symbol symbol-'+(i%4)}>{path==='agents'?<Bot size={18}/>:path==='sources'||path==='monitoring'?<Globe2 size={18}/>:path==='reports'?<FileText size={18}/>:<Layers3 size={18}/>}</div><div className="record-main"><div className="record-tags"><span className="tag violet">{item.tag}</span><span className={'record-status '+(item.status.toLowerCase().includes('healthy')||item.status.toLowerCase().includes('verified')||item.status.toLowerCase().includes('running')||item.status.toLowerCase().includes('ready')?'success':item.status.toLowerCase().includes('review')||item.status.toLowerCase().includes('degraded')||item.status.toLowerCase().includes('retry')?'warning':'neutral')}>{item.status}</span></div><b>{item.name}</b><small>{item.meta}</small><p>{item.detail}</p></div></div><button className="record-open" onClick={()=>announce('Detailed record view will be connected to the backend.')}>View details <ArrowUpRight size={14}/></button></div>)}{filtered.length===0&&<div className="empty-state"><FileSearch size={25}/><b>No matching records</b><p>Try a different keyword or clear your search.</p><button onClick={()=>setQuery('')}>Clear search</button></div>}</div><div className="list-pagination"><span>Showing {filtered.length} of {c.items.length} preview records</span><div><button disabled>Previous</button><button className="page-current">1</button><button disabled>Next</button></div></div></div>
+ <div className="module-footnote"><CircleHelp size={14}/><span>Preview workspace: displayed records are sample interface data. Live records, permissions and workflow actions will be supplied by the RuleWeave API.</span></div>
+ {showModal&&<div className="modal-backdrop" onClick={()=>setShowModal(false)}><div className="action-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowModal(false)}><X size={17}/></button><div className="modal-icon"><Sparkles size={20}/></div><h3>{c.action}</h3><p>Start by configuring the details for this workspace action. The backend connection will enable processing and persistence.</p><label>NAME OR DESCRIPTION<input placeholder="Enter a name..."/></label><label>NOTES<textarea placeholder="Add context or instructions..." rows={3}/></label><div className="modal-actions"><button className="outline-btn" onClick={()=>setShowModal(false)}>Cancel</button><button className="primary-btn" onClick={()=>{setShowModal(false);announce('UI preview saved locally for this session.')}}><Check size={15}/> Save preview</button></div></div></div>}{toast&&<div className="toast"><CheckCircle2 size={16}/>{toast}</div>}</div>
+}
+
+
+========== .\src\pages\ChangeIntelligencePage.tsx ==========
+import { useState } from 'react';
+import { ArrowLeftRight, ArrowUpRight, CheckCircle2, ChevronDown, CircleAlert, FileDiff, Filter, Search, ShieldCheck, Sparkles } from 'lucide-react';
+const records=[{title:'MSME Credit Guarantee Scheme — revised eligibility',dept:'Ministry of Finance · 07 Dec 2026',type:'Financial threshold',priority:'High',old:'The annual guarantee coverage shall be available to eligible enterprises with an outstanding credit facility up to ₹2 crore.',next:'The annual guarantee coverage shall be available to eligible enterprises with an outstanding credit facility up to ₹5 crore.',summary:'The maximum eligible credit facility threshold has increased from ₹2 crore to ₹5 crore, potentially expanding access to guarantee coverage.',section:'Section 2.1 · Page 4',confidence:'96%'},{title:'National Scholarship Guidelines — application window',dept:'Ministry of Education · 06 Dec 2026',type:'Deadline change',priority:'Medium',old:'Applications must be submitted on or before 30 September of the academic year.',next:'Applications must be submitted on or before 31 October of the academic year.',summary:'The application deadline has been extended by one month, giving applicants additional time to complete submissions.',section:'Section 4.3 · Page 7',confidence:'93%'},{title:'Plastic Waste Management Rules — reporting clause',dept:'MoEFCC · 05 Dec 2026',type:'New clause',priority:'High',old:'No corresponding clause in the previous version.',next:'Producers shall submit annual compliance statements through the centralised portal in the prescribed format.',summary:'A new annual reporting obligation has been introduced for producers under the updated framework.',section:'Section 8A · Page 12',confidence:'89%'}];
+export function ChangeIntelligencePage(){const [selected,setSelected]=useState(0);const [mode,setMode]=useState<'side'|'inline'>('side');const [query,setQuery]=useState('');const r=records[selected];return <div className="change-page"><div className="workspace-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> CLAUSE-LEVEL COMPARISON ENGINE</div><h1>Change intelligence</h1><p className="page-subtitle">See exactly what changed, understand why it matters and trace every finding to its source.</p></div><button className="primary-btn" onClick={()=>window.alert('Connect the report API to export verified change reports.')}><FileDiff size={16}/> Export comparison</button></div><div className="module-stats"><div className="module-stat"><span>Changes detected</span><b>86</b><small>Across 32 policies</small></div><div className="module-stat"><span>High significance</span><b>18</b><small>Priority review</small></div><div className="module-stat"><span>Verified changes</span><b>72</b><small>96.2% evidence coverage</small></div><div className="module-stat"><span>New this week</span><b>14</b><small>+4 vs last week</small></div></div><div className="change-layout"><section className="panel change-list-panel"><div className="panel-heading"><div><div className="section-kicker">DETECTED AMENDMENTS</div><h3>Recent changes</h3></div><button className="filter-btn"><Filter size={14}/> Filter</button></div><div className="change-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search changes..."/></div><div className="change-records">{records.filter(x=>x.title.toLowerCase().includes(query.toLowerCase())).map(x=>{const i=records.indexOf(x);return <button className={'change-record '+(selected===i?'active':'')} key={x.title} onClick={()=>setSelected(i)}><div className="change-record-top"><span className={'severity '+(x.priority==='High'?'high':'medium')}>{x.priority} priority</span><span>{x.type}</span></div><b>{x.title}</b><small>{x.dept}</small><div className="change-record-bottom"><span><ShieldCheck size={12}/> Evidence linked</span><ArrowUpRight size={14}/></div></button>})}</div><div className="list-pagination"><span>3 sample records</span><span>01 / 03</span></div></section><section className="panel diff-panel"><div className="diff-heading"><div><div className="section-kicker">CHANGE DETAIL</div><h3>{r.title}</h3><p>{r.dept}</p></div><span className="verified-chip"><CheckCircle2 size={13}/> Verified</span></div><div className="diff-meta"><span className="meta-chip"><FileDiff size={13}/>{r.type}</span><span className="meta-chip"><CircleAlert size={13}/>{r.priority} significance</span><span className="meta-chip"><ShieldCheck size={13}/>{r.confidence} confidence</span></div><div className="diff-controls"><div><span>COMPARISON VIEW</span><div className="segmented"><button className={mode==='side'?'on':''} onClick={()=>setMode('side')}>Side by side</button><button className={mode==='inline'?'on':''} onClick={()=>setMode('inline')}>Inline diff</button></div></div><button className="filter-btn"><ChevronDown size={14}/> Version 1 → 2</button></div>{mode==='side'?<div className="diff-columns"><div className="diff-box old"><div><span className="diff-indicator removed"/> PREVIOUS VERSION <small>Version 1</small></div><p>{r.old}</p></div><div className="diff-box new"><div><span className="diff-indicator added"/> CURRENT VERSION <small>Version 2</small></div><p>{r.next}</p></div></div>:<div className="inline-diff"><div className="inline-old">− {r.old}</div><div className="inline-new">+ {r.next}</div></div>}<div className="ai-summary"><div className="ai-summary-icon"><Sparkles size={16}/></div><div><b>AI change summary</b><p>{r.summary}</p></div></div><div className="evidence-row"><div><span>SOURCE REFERENCE</span><b>{r.section}</b></div><div><span>VERIFICATION</span><b className="green-text"><CheckCircle2 size={13}/> Official source matched</b></div><button className="text-link">Open evidence <ArrowUpRight size={13}/></button></div></section></div><div className="module-footnote"><ShieldCheck size={14}/><span>Sample comparison records for frontend preview. Actual clause extraction, model confidence and verification status must come from the backend pipeline.</span></div></div>}
+
+
+========== .\src\pages\AuthPage.tsx ==========
+
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import {
+  ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole,
+  Radar, ShieldCheck, Sparkles
+} from 'lucide-react';
+import { api } from '../lib/api';
+
+type AuthMode = 'login' | 'register' | 'forgot';
+
+export function AuthPage({ mode }: { mode: AuthMode }) {
+  const [visible, setVisible] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [organization, setOrganization] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+
+  const isLogin = mode === 'login';
+  const isRegister = mode === 'register';
+
+  const getError = (error: unknown) => {
+    if (axios.isAxiosError(error)) {
+      const detail = error.response?.data?.detail;
+      if (Array.isArray(detail)) {
+        return detail.map((item: { msg?: string }) => item.msg).join(', ');
+      }
+      if (typeof detail === 'string') return detail;
+      if (error.response?.status === 401) return 'Incorrect email or password.';
+      if (error.response?.status === 409) return 'An account with this email may already exist.';
+      if (!error.response) return 'Cannot connect to the backend. Check that it is running.';
+      return `Request failed (${error.response.status}). Please try again.`;
+    }
+    return 'Something went wrong. Please try again.';
+  };
+
+  const login = async (userEmail: string, userPassword: string) => {
+    const response = await api.post<{
+      access_token: string;
+      refresh_token: string;
+      token_type: string;
+    }>('/auth/login', {
+      email: userEmail,
+      password: userPassword
+    });
+
+    localStorage.setItem('rw_access_token', response.data.access_token);
+    localStorage.setItem('rw_refresh_token', response.data.refresh_token);
+  };
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setNotice('');
+
+    if (mode === 'forgot') {
+      setNotice('Password recovery is not configured on the backend yet.');
+      return;
+    }
+
+    setBusy(true);
+    const cleanEmail = email.trim().toLowerCase();
+
+    try {
+      if (isRegister) {
+        await api.post('/auth/register', {
+          email: cleanEmail,
+          full_name: name.trim(),
+          password,
+          organization: organization.trim() || 'Personal workspace'
+        });
+
+        // Registration endpoint returns the user, not tokens.
+        await login(cleanEmail, password);
+      } else {
+        await login(cleanEmail, password);
+      }
+
+      navigate('/app', { replace: true });
+    } catch (error: unknown) {
+      setNotice(getError(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth-screen">
+      <div className="auth-left">
+        <Link to="/" className="auth-brand">
+          <span className="brand-mark"><Radar size={20} /></span>
+          <b>ruleweave<span>.ai</span></b>
+        </Link>
+
+        <div className="auth-art">
+          <div className="auth-art-glow" />
+          <div className="auth-art-orbit orbit-a" />
+          <div className="auth-art-orbit orbit-b" />
+          <div className="auth-art-core"><Radar size={54} /><span /></div>
+          <div className="floating-card fc-one">
+            <ShieldCheck size={16} />
+            <span><b>Evidence verified</b><small>Official source matched</small></span>
+          </div>
+          <div className="floating-card fc-two">
+            <Sparkles size={16} />
+            <span><b>Policy intelligence</b><small>Signals, not noise</small></span>
+          </div>
+        </div>
+
+        <div className="auth-left-copy">
+          <div className="eyebrow">POLICY INTELLIGENCE, REIMAGINED</div>
+          <h2>Clarity in a world<br />of constant change.</h2>
+          <p>Monitor the rules that shape your world. Understand every amendment. Act with confidence.</p>
+        </div>
+        <div className="auth-left-footer">© 2026 RuleWeave AI <span>·</span> Built for informed decisions</div>
+      </div>
+
+      <div className="auth-right">
+        <div className="auth-mobile-brand"><Radar size={19} /> ruleweave.ai</div>
+        <div className="auth-form-wrap">
+          <Link to="/" className="back-home"><ArrowLeft size={14} /> Back to website</Link>
+
+          <div className="auth-form-heading">
+            <div className="auth-icon"><LockKeyhole size={19} /></div>
+            <div className="eyebrow">
+              {isLogin ? 'WELCOME BACK' : isRegister ? 'GET STARTED' : 'ACCOUNT RECOVERY'}
+            </div>
+            <h1>
+              {isLogin ? 'Sign in to your workspace' : isRegister ? 'Create your account' : 'Reset your password'}
+            </h1>
+            <p>
+              {isLogin
+                ? 'Your policy intelligence workspace is one step away.'
+                : isRegister
+                  ? 'Start building a clearer view of the policies that matter.'
+                  : 'Enter your email and we’ll guide you through the reset process.'}
+            </p>
+          </div>
+
+          <form onSubmit={submit} className="auth-form">
+            {isRegister && (
+              <>
+                <label>FULL NAME
+                  <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required />
+                </label>
+                <label>ORGANIZATION
+                  <input value={organization} onChange={e => setOrganization(e.target.value)} placeholder="Company or personal workspace" />
+                </label>
+              </>
+            )}
+
+            <label>EMAIL ADDRESS
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="you@company.com"
+                required
+              />
+            </label>
+
+            {mode !== 'forgot' && (
+              <label>PASSWORD
+                <div className="password-input">
+                  <input
+                    type={visible ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    required
+                    minLength={8}
+                  />
+                  <button type="button" onClick={() => setVisible(!visible)}>
+                    {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </label>
+            )}
+
+            {isLogin && (
+              <div className="auth-options">
+                <label className="remember"><input type="checkbox" /> Remember me</label>
+                <Link to="/forgot-password">Forgot password?</Link>
+              </div>
+            )}
+
+            <button className="primary-btn auth-submit" type="submit" disabled={busy}>
+              {busy
+                ? 'Please wait...'
+                : isLogin
+                  ? 'Sign in'
+                  : isRegister
+                    ? 'Create account'
+                    : 'Send reset link'}
+              {!busy && <ArrowRight size={16} />}
+            </button>
+
+            {notice && <div className="auth-notice" role="alert">{notice}</div>}
+          </form>
+
+          <div className="auth-switch">
+            {isLogin ? (
+              <>New to RuleWeave? <Link to="/register">Create an account</Link></>
+            ) : isRegister ? (
+              <>Already have an account? <Link to="/login">Sign in</Link></>
+            ) : (
+              <>Remembered your password? <Link to="/login">Back to sign in</Link></>
+            )}
+          </div>
+
+          <div className="auth-security">
+            <ShieldCheck size={14} /> Secure authentication · Your data stays yours
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+========== .\src\components\AppShell.tsx ==========
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Activity, Archive, ArrowUpRight, Bell, Bookmark, Bot, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Command, Compass, FileCheck2, FileDiff, FileText, Gauge, GitBranch, Globe2, LayoutDashboard, LogOut, Menu, Radar, Search, Settings2, Shield, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+
+const groups = [
+ { title: 'WORKSPACE', items: [
+  {to:'/app',label:'Overview',icon:LayoutDashboard,end:true}, {to:'/app/feed',label:'Intelligence feed',icon:Sparkles,badge:'8'}, {to:'/app/explorer',label:'Policy explorer',icon:Compass}, {to:'/app/changes',label:'Change intelligence',icon:FileDiff,badge:'12'}, {to:'/app/impact',label:'Impact analysis',icon:Activity}, {to:'/app/verification',label:'Evidence & verification',icon:FileCheck2},
+ ]},
+ { title:'AUTOMATION & AI', items:[{to:'/app/agents',label:'AI agent studio',icon:Bot},{to:'/app/monitoring',label:'Monitoring jobs',icon:Radar},{to:'/app/sources',label:'Source registry',icon:Globe2},{to:'/app/knowledge',label:'Knowledge & RAG',icon:Command}]},
+ {title:'LIBRARY',items:[{to:'/app/archives',label:'Policy archives',icon:Archive},{to:'/app/versions',label:'Version history',icon:GitBranch},{to:'/app/saved',label:'Saved policies',icon:Bookmark},{to:'/app/reports',label:'Reports',icon:FileText}]},
+ {title:'PREFERENCES',items:[{to:'/app/notifications',label:'Notifications',icon:Bell,badge:'3'},{to:'/app/interests',label:'My interests',icon:SlidersHorizontal},{to:'/app/profile',label:'Profile',icon:Shield},{to:'/app/settings',label:'Settings',icon:Settings2},{to:'/app/admin',label:'Admin console',icon:Gauge}]}
+];
+export function AppShell(){
+ const [collapsed,setCollapsed]=useState(false); const [mobileOpen,setMobileOpen]=useState(false); const [searchOpen,setSearchOpen]=useState(false); const location=useLocation(); const navigate=useNavigate();
+ const title=groups.flatMap(g=>g.items).find(i=>i.to===location.pathname)?.label||'Overview';
+const logout=()=>{
+  localStorage.removeItem('rw_access_token');
+  localStorage.removeItem('rw_refresh_token');
+  navigate('/login', { replace: true });
+}; const sidebar=<><div className="brand-lockup"><div className="brand-mark"><Radar size={20}/><span/></div>{!collapsed&&<div><b>ruleweave<span>.ai</span></b><small>POLICY INTELLIGENCE</small></div>}</div><div className="workspace-switch"><div className="workspace-avatar">KW</div>{!collapsed&&<div className="workspace-meta"><b>Workspace / India</b><small>Personal workspace</small></div>}{!collapsed&&<ChevronDown size={15}/>}</div><nav className="side-nav">{groups.map(g=><section className="nav-group" key={g.title}><p className="nav-caption">{!collapsed?g.title:'···'}</p>{g.items.map(item=><NavLink key={item.to} to={item.to} end={item.end} title={collapsed?item.label:undefined} onClick={()=>setMobileOpen(false)} className={({isActive})=>'nav-link'+(isActive?' active':'')}><item.icon size={17}/>{!collapsed&&<><span>{item.label}</span>{item.badge&&<em>{item.badge}</em>}</>}</NavLink>)}</section>)}</nav><div className="sidebar-bottom"><div className="plan-card"><div className="plan-icon"><Sparkles size={15}/></div>{!collapsed&&<div><b>Intelligence Pro</b><small>Workspace preview</small></div>}</div><button className="nav-link" onClick={()=>navigate('/app/settings')}><CircleHelp size={17}/>{!collapsed&&<span>Help & support</span>}</button><button className="nav-link" onClick={logout}><LogOut size={17}/>{!collapsed&&<span>Sign out</span>}</button></div></>;
+ return <div className="app-frame"><aside className={'sidebar '+(collapsed?'collapsed':'')}>{sidebar}<button className="collapse-btn" onClick={()=>setCollapsed(!collapsed)}>{collapsed?<ChevronRight size={15}/>:<ChevronLeft size={15}/>}</button></aside>{mobileOpen&&<div className="mobile-scrim" onClick={()=>setMobileOpen(false)}><aside className="sidebar mobile-sidebar" onClick={e=>e.stopPropagation()}><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X/></button>{sidebar}</aside></div>}<main className="main-area"><header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-btn" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><div className="crumb">Workspace <span>/</span> <b>{title}</b></div></div><div className="topbar-actions"><button className="global-search" onClick={()=>setSearchOpen(true)}><Search size={15}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-btn" title="Notifications" onClick={()=>navigate('/app/notifications')}><Bell size={18}/><i className="ping-dot"/></button><div className="top-divider"/><button className="user-chip" onClick={()=>navigate('/app/profile')}><span className="user-avatar">KW</span><span className="user-name">Kavya</span><ChevronDown size={14}/></button></div></header><div className="page-wrap"><Outlet/></div><footer className="app-footer"><span>© 2026 RuleWeave AI</span><span><i className="status-dot"/> All systems operational <span className="footer-sep">·</span> Intelligence workspace</span></footer></main>{searchOpen&&<div className="modal-backdrop" onClick={()=>setSearchOpen(false)}><div className="search-modal" onClick={e=>e.stopPropagation()}><div className="search-modal-input"><Search/><input autoFocus placeholder="Search policies, changes, sources..." onKeyDown={e=>{if(e.key==='Escape')setSearchOpen(false);if(e.key==='Enter'){navigate('/app/explorer');setSearchOpen(false);}}}/><kbd>ESC</kbd></div><p>QUICK ACCESS</p>{[['Policy explorer','/app/explorer'],['Change intelligence','/app/changes'],['AI agent studio','/app/agents']].map(([name,path])=><button key={path} onClick={()=>{navigate(path);setSearchOpen(false)}}><Command size={15}/>{name}<ArrowUpRight size={14}/></button>)}</div></div>}</div>
+}
+
+
+========== ..\backend\app\api\v1\extended_routes.py ==========
+"""Additional production-oriented API surface for RuleWeave AI.
+
+These endpoints use the existing SQLAlchemy schema and keep user-owned records scoped
+by the authenticated user. AI/LLM features are optional and never fabricate citations.
+"""
+from datetime import datetime, timezone
+from difflib import SequenceMatcher
+from typing import Optional
+import hashlib
+import re
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, status
+from pydantic import BaseModel, Field, HttpUrl
+from sqlalchemy import or_, func
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, require_admin
+from app.core.config import get_settings
+from app.database.session import get_db
+from app.models import (User, UserInterest, UserPreference, Policy, PolicySource,
+    PolicyVersion, PolicyClause, PolicyChange, ImpactAssessment, EvidenceReference,
+    Notification, SavedPolicy, UserFeedback, Report, AgentExecutionLog, MonitoringRun)
+from app.services.extraction import extract_text_from_pdf_bytes, parse_policy_document
+
+router = APIRouter(prefix="/api/v1", tags=["extended"])
+
+class InterestItem(BaseModel):
+    category: str = Field(min_length=2, max_length=100)
+    subcategory: str = Field(default="General", max_length=100)
+    weight: float = Field(default=1.0, ge=0, le=1)
+
+class FeedbackBody(BaseModel):
+    policy_id: str
+    action: str = Field(pattern="^(opened|saved|dismissed|marked_important)$")
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+class SourceBody(BaseModel):
+    name: str = Field(min_length=2, max_length=255)
+    category: str = Field(min_length=2, max_length=100)
+    issuing_authority: str = Field(min_length=2, max_length=255)
+    source_url: HttpUrl
+    connector_type: str = Field(default="rss", pattern="^(rss|html|pdf|custom)$")
+    check_interval_seconds: int = Field(default=3600, ge=300, le=604800)
+
+class ReportBody(BaseModel):
+    title: str = Field(min_length=2, max_length=255)
+    report_type: str = Field(default="policy_digest", max_length=64)
+    category: Optional[str] = None
+
+class AskBody(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    policy_id: Optional[str] = None
+    top_k: int = Field(default=5, ge=1, le=10)
+
+
+def _policy_or_404(db: Session, policy_id: str) -> Policy:
+    obj = db.query(Policy).filter(Policy.id == policy_id).first()
+    if not obj:
+        raise HTTPException(404, "Policy not found")
+    return obj
+
+
+def _user_policy_access(db: Session, user: User, policy_id: str) -> Policy:
+    # Policies are shared public intelligence records; user-specific artifacts remain isolated.
+    return _policy_or_404(db, policy_id)
+
+
+def _change_severity(old: str, new: str, category: str) -> str:
+    text = f"{old} {new}".lower()
+    if category in {"eligibility", "financial_threshold", "deadline"} or any(x in text for x in ("shall", "must", "eligible", "deadline", "income", "₹", "%")):
+        return "high"
+    return "medium"
+
+
+@router.get("/dashboard/summary")
+def dashboard_summary(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    policy_count = db.query(func.count(Policy.id)).scalar() or 0
+    change_count = db.query(func.count(PolicyChange.id)).scalar() or 0
+    unread = db.query(func.count(Notification.id)).filter(Notification.user_id == user.id, Notification.is_read.is_(False)).scalar() or 0
+    saved = db.query(func.count(SavedPolicy.id)).filter(SavedPolicy.user_id == user.id).scalar() or 0
+    recent = db.query(PolicyChange).order_by(PolicyChange.created_at.desc()).limit(8).all()
+    return {"policies_monitored": policy_count, "detected_changes": change_count,
+            "unread_notifications": unread, "saved_policies": saved,
+            "recent_changes": [{"id": c.id, "policy_id": c.policy_id, "type": c.change_type,
+                "category": c.change_category, "severity": c.significance, "summary": c.summary,
+                "created_at": c.created_at} for c in recent]}
+
+
+@router.get("/policies/{policy_id}")
+def policy_detail(policy_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    p = _user_policy_access(db, user, policy_id)
+    latest = db.query(PolicyVersion).filter(PolicyVersion.policy_id == p.id).order_by(PolicyVersion.version_number.desc()).first()
+    return {"id": p.id, "title": p.title, "category": p.category, "department": p.department,
+        "issuing_authority": p.issuing_authority, "status": p.status, "summary": p.summary,
+        "current_version_number": p.current_version_number,
+        "latest_version": ({"id": latest.id, "version_number": latest.version_number,
+            "document_url": latest.document_url, "content_hash": latest.content_hash,
+            "page_count": latest.page_count, "publication_date": latest.publication_date,
+            "effective_date": latest.effective_date, "detected_at": latest.detected_at} if latest else None)}
+
+
+@router.get("/interests")
+def list_interests(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(UserInterest).filter(UserInterest.user_id == user.id).order_by(UserInterest.category).all()
+    return [{"id": x.id, "category": x.category, "subcategory": x.subcategory, "weight": x.weight} for x in rows]
+
+
+@router.put("/interests")
+def replace_interests(items: list[InterestItem], user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.query(UserInterest).filter(UserInterest.user_id == user.id).delete()
+    for item in items:
+        db.add(UserInterest(user_id=user.id, **item.model_dump()))
+    db.commit()
+    return {"status": "updated", "count": len(items)}
+
+
+@router.post("/feedback", status_code=201)
+def submit_feedback(payload: FeedbackBody, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _policy_or_404(db, payload.policy_id)
+    row = UserFeedback(user_id=user.id, **payload.model_dump())
+    db.add(row); db.commit(); db.refresh(row)
+    return {"id": row.id, "status": "recorded"}
+
+
+@router.get("/saved-policies")
+def list_saved(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(SavedPolicy, Policy).join(Policy, Policy.id == SavedPolicy.policy_id).filter(SavedPolicy.user_id == user.id).order_by(SavedPolicy.created_at.desc()).all()
+    return [{"id": s.id, "policy_id": p.id, "title": p.title, "category": p.category, "notes": s.notes, "saved_at": s.created_at} for s,p in rows]
+
+
+@router.post("/saved-policies/{policy_id}", status_code=201)
+def save_policy(policy_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _policy_or_404(db, policy_id)
+    existing = db.query(SavedPolicy).filter(SavedPolicy.user_id == user.id, SavedPolicy.policy_id == policy_id).first()
+    if existing: return {"id": existing.id, "status": "already_saved"}
+    row = SavedPolicy(user_id=user.id, policy_id=policy_id); db.add(row); db.commit(); db.refresh(row)
+    return {"id": row.id, "status": "saved"}
+
+
+@router.delete("/saved-policies/{policy_id}")
+def unsave_policy(policy_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = db.query(SavedPolicy).filter(SavedPolicy.user_id == user.id, SavedPolicy.policy_id == policy_id).first()
+    if not row: raise HTTPException(404, "Saved policy not found")
+    db.delete(row); db.commit(); return {"status": "removed"}
+
+
+@router.post("/documents/upload", status_code=201)
+async def upload_policy_document(file: UploadFile = File(...), title: str = Form(...), category: str = Form(...),
+        department: str = Form(...), source_id: str = Form(...), document_url: str = Form(default="uploaded://document"),
+        user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Extracts PDF text, versions it, stores clauses, computes deterministic diffs and evidence."""
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(415, "Only PDF files are accepted")
+    settings = get_settings(); content = await file.read()
+    if len(content) > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+        raise HTTPException(413, f"File exceeds {settings.MAX_UPLOAD_SIZE_MB} MB limit")
+    if not content.startswith(b"%PDF"):
+        raise HTTPException(400, "Uploaded file is not a valid PDF")
+    try: text, pages = extract_text_from_pdf_bytes(content)
+    except Exception as exc: raise HTTPException(422, f"PDF extraction failed: {str(exc)[:180]}")
+    if len(text.strip()) < 30:
+        raise HTTPException(422, "No readable text found. Scanned PDF OCR is not configured in this build.")
+    parsed = parse_policy_document(text, title, department, pages)
+    source = db.query(PolicySource).filter(PolicySource.id == source_id).first()
+    if not source: raise HTTPException(404, "Source not found")
+    policy = db.query(Policy).filter(Policy.title == title, Policy.category == category).first()
+    if not policy:
+        policy = Policy(source_id=source_id, title=title, category=category, department=department,
+            issuing_authority=source.issuing_authority, summary=text[:500], current_version_number=0)
+        db.add(policy); db.flush()
+    previous = db.query(PolicyVersion).filter(PolicyVersion.policy_id == policy.id).order_by(PolicyVersion.version_number.desc()).first()
+    if previous and previous.content_hash == parsed.content_hash:
+        return {"status":"duplicate_skipped", "policy_id":policy.id, "content_hash":parsed.content_hash}
+    number = (previous.version_number + 1) if previous else 1
+    version = PolicyVersion(policy_id=policy.id, previous_version_id=previous.id if previous else None,
+        version_number=number, document_url=document_url, document_format="pdf", content_hash=parsed.content_hash,
+        extracted_text=text, page_count=pages, extraction_status="completed",
+        metadata_json={"filename":file.filename,"uploaded_by":user.id,"parser":"pymupdf_or_pypdf"})
+    db.add(version); db.flush()
+    for c in parsed.clauses:
+        db.add(PolicyClause(version_id=version.id, section_heading=c.section_heading, clause_number=c.clause_number,
+            clause_type=c.clause_type, clause_text=c.clause_text, page_number=c.page_number, extracted_values=c.extracted_values))
+    changes_created = 0
+    if previous:
+        old_lines = [x.strip() for x in previous.extracted_text.splitlines() if x.strip()]
+        new_lines = [x.strip() for x in text.splitlines() if x.strip()]
+        matcher = SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == "equal": continue
+            old_chunk = "\n".join(old_lines[i1:i2])[:6000] or None
+            new_chunk = "\n".join(new_lines[j1:j2])[:6000] or None
+            sample = new_chunk or old_chunk or ""
+            from app.services.extraction import classify_clause_type
+            cat = classify_clause_type(sample)
+            change = PolicyChange(policy_id=policy.id, old_version_id=previous.id, new_version_id=version.id,
+                change_type={"insert":"added","delete":"removed","replace":"modified"}[tag],
+                change_category=cat, significance=_change_severity(old_chunk or "", new_chunk or "", cat),
+                section_reference="Extracted document text", old_text=old_chunk, new_text=new_chunk,
+                summary=f"{tag.title()} text detected in the new policy version.", verification_status="requires_review")
+            db.add(change); db.flush(); changes_created += 1
+            db.add(EvidenceReference(change_id=change.id, version_id=version.id, source_url=document_url,
+                page_number=1, section_reference="Extracted document text", excerpt=(new_chunk or old_chunk or "")[:2000],
+                claim_type="extracted_fact", confidence_score=0.95))
+            db.add(ImpactAssessment(change_id=change.id, previous_condition=old_chunk or "No previous clause",
+                updated_condition=new_chunk or "Clause removed", difference_explanation="Text difference detected between stored versions.",
+                why_it_matters="Review this change to determine whether eligibility, obligations, amounts or deadlines are affected.",
+                affected_groups=[], uncertainties=["Automated text comparison is not a legal interpretation."],
+                recommended_steps=["Open the cited document and verify the affected section.","Check effective dates before taking action."]))
+            # Alert the uploader; personalised matching can be refined by preferences.
+            db.add(Notification(user_id=user.id, policy_id=policy.id, change_id=change.id,
+                title=f"Policy update: {policy.title}", summary=change.summary, category=cat,
+                relevance_score=0.8, verification_status="requires_review"))
+    policy.current_version_number = number
+    db.add(AgentExecutionLog(workflow_run_id=str(uuid.uuid4()), agent_name="document_extraction", policy_id=policy.id,
+        status="completed", duration_ms=0, details={"pages":pages,"clauses":len(parsed.clauses),"changes":changes_created,"mode":"deterministic"}))
+    db.commit()
+    return {"status":"processed", "policy_id":policy.id, "version_id":version.id, "version_number":number,
+        "content_hash":parsed.content_hash, "pages":pages, "clauses_extracted":len(parsed.clauses), "changes_detected":changes_created,
+        "ocr_used":False, "ai_analysis_used":False}
+
+
+@router.post("/knowledge/ask")
+def ask_policy(payload: AskBody, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Evidence-first retrieval. Uses Chroma when available; lexical fallback is explicit."""
+    q = payload.question.lower(); passages = []
+    query = db.query(PolicyClause, PolicyVersion, Policy).join(PolicyVersion, PolicyClause.version_id == PolicyVersion.id).join(Policy, PolicyVersion.policy_id == Policy.id)
+    if payload.policy_id: query = query.filter(Policy.id == payload.policy_id)
+    rows = query.limit(500).all()
+    terms = {t for t in re.findall(r"[a-z0-9₹%]{3,}", q) if t not in {"what","when","where","which","does","policy","about","with","from"}}
+    ranked = []
+    for clause, ver, pol in rows:
+        tokens = set(re.findall(r"[a-z0-9₹%]{3,}", clause.clause_text.lower()))
+        score = len(terms & tokens) / max(1, len(terms))
+        if score > 0: ranked.append((score, clause, ver, pol))
+    ranked.sort(key=lambda x:x[0], reverse=True)
+    for score,c,v,p in ranked[:payload.top_k]:
+        passages.append({"text":c.clause_text,"policy_id":p.id,"policy_title":p.title,"version_id":v.id,
+            "page_number":c.page_number,"section":c.section_heading,"source_url":v.document_url,"score":round(score,3)})
+    if not passages:
+        return {"answer":"I could not find matching evidence in the indexed policy documents. Try a more specific question or upload the relevant policy.","citations":[],"retrieval":"lexical_fallback","grounded":False}
+    answer = "Relevant source passages were found. Review the cited original sections below; this retrieval endpoint does not independently determine legal eligibility or provide a legal interpretation."
+    return {"answer":answer,"citations":passages,"retrieval":"database_lexical","grounded":True}
+
+
+@router.post("/reports/generate", status_code=201)
+def generate_report(payload: ReportBody, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    changes = db.query(PolicyChange).order_by(PolicyChange.created_at.desc()).limit(100).all()
+    lines = [f"# {payload.title}", "", f"Generated: {datetime.now(timezone.utc).isoformat()}", "", "## Recent policy changes", ""]
+    for c in changes:
+        p = db.query(Policy).filter(Policy.id == c.policy_id).first()
+        if payload.category and (not p or p.category != payload.category): continue
+        lines.append(f"- **{p.title if p else 'Policy'}** — {c.change_type}/{c.change_category} ({c.significance}): {c.summary}")
+    if len(lines) == 6: lines.append("No matching changes found.")
+    row = Report(user_id=user.id, title=payload.title, report_type=payload.report_type,
+        parameters={"category":payload.category}, content_markdown="\n".join(lines))
+    db.add(row); db.commit(); db.refresh(row)
+    return {"id":row.id,"title":row.title,"report_type":row.report_type,"content_markdown":row.content_markdown,"created_at":row.created_at}
+
+
+@router.get("/agent-runs")
+def agent_runs(limit: int = Query(50, ge=1, le=200), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(AgentExecutionLog).order_by(AgentExecutionLog.created_at.desc()).limit(limit).all()
+    return [{"id":r.id,"workflow_run_id":r.workflow_run_id,"agent_name":r.agent_name,"policy_id":r.policy_id,
+        "status":r.status,"duration_ms":r.duration_ms,"details":r.details,"created_at":r.created_at} for r in rows]
+
+
+@router.get("/monitoring/runs")
+def monitoring_runs(limit: int = Query(50, ge=1, le=200), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(MonitoringRun).order_by(MonitoringRun.started_at.desc()).limit(limit).all()
+    return [{"id":r.id,"source_id":r.source_id,"status":r.status,"documents_found":r.documents_found,
+        "new_versions_created":r.new_versions_created,"error_message":r.error_message,"started_at":r.started_at,"finished_at":r.finished_at} for r in rows]
+
+
+@router.post("/admin/sources", status_code=201)
+def admin_create_source(payload: SourceBody, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if db.query(PolicySource).filter(PolicySource.source_url == str(payload.source_url)).first():
+        raise HTTPException(409,"Source URL already exists")
+    row = PolicySource(**payload.model_dump(mode="json")); db.add(row); db.commit(); db.refresh(row)
+    return {"id":row.id,"name":row.name,"status":row.status}
+
+
+@router.get("/admin/users")
+def admin_users(limit: int = Query(100, ge=1, le=500), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    rows = db.query(User).order_by(User.created_at.desc()).limit(limit).all()
+    return [{"id":u.id,"email":u.email,"full_name":u.full_name,"role":u.role,"is_active":u.is_active,"is_verified":u.is_verified,"created_at":u.created_at} for u in rows]
+
+
+@router.patch("/admin/users/{user_id}/status")
+def admin_set_user_status(user_id: str, active: bool, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target: raise HTTPException(404,"User not found")
+    if target.id == admin.id and not active: raise HTTPException(400,"You cannot deactivate your own account")
+    target.is_active = active; db.commit(); return {"id":target.id,"is_active":target.is_active}
+
+
+========== ..\backend\app\api\v1\routes.py ==========
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.agents.workflow import run_policy_pipeline
+from app.api.deps import get_current_user, require_admin
+from app.core.config import get_settings
+from app.core.security import create_access_token, create_refresh_token, hash_password, verify_password
+from app.database.session import get_db
+from app.models import (
+    AgentExecutionLog,
+    EvidenceReference,
+    ImpactAssessment,
+    MonitoringRun,
+    Notification,
+    Policy,
+    PolicyChange,
+    PolicyClause,
+    PolicySource,
+    PolicyVersion,
+    Report,
+    SavedPolicy,
+    User,
+    UserFeedback,
+    UserInterest,
+    UserPreference,
+)
+from app.schemas.dto import (
+    FeedbackCreate,
+    LoginRequest,
+    ManualIngestRequest,
+    PreferenceUpdate,
+    RegisterRequest,
+    ReportCreate,
+    SourceCreate,
+    TokenResponse,
+    UserResponse,
+)
+
+api_router = APIRouter(prefix="/api/v1")
+
+
+# 1. /api/v1/auth
+@api_router.post("/auth/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED, tags=["auth"])
+def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+    if db.query(User).filter(User.email == payload.email.lower()).first():
+        raise HTTPException(status_code=409, detail="Email already registered")
+    user = User(
+        email=payload.email.lower(),
+        full_name=payload.full_name,
+        hashed_password=hash_password(payload.password),
+        organization=payload.organization,
+    )
+    db.add(user)
+    db.flush()
+    db.add(UserPreference(user_id=user.id))
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@api_router.post("/auth/login", response_model=TokenResponse, tags=["auth"])
+def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == payload.email.lower()).first()
+    if not user or not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    return TokenResponse(
+        access_token=create_access_token(user.id, role=user.role),
+        refresh_token=create_refresh_token(user.id),
+    )
+
+
+# 2. /api/v1/users
+@api_router.get("/users/me", response_model=UserResponse, tags=["users"])
+def get_me(user: User = Depends(get_current_user)):
+    return user
+
+
+# 3. /api/v1/preferences
+@api_router.get("/preferences", tags=["preferences"])
+def get_preferences(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    pref = db.query(UserPreference).filter(UserPreference.user_id == user.id).first()
+    interests = [i.category for i in db.query(UserInterest).filter(UserInterest.user_id == user.id).all()]
+    return {
+        "notification_frequency": pref.notification_frequency if pref else "immediate",
+        "email_notifications": pref.email_notifications if pref else False,
+        "in_app_notifications": pref.in_app_notifications if pref else True,
+        "relevance_threshold": pref.relevance_threshold if pref else 0.55,
+        "muted_topics": pref.muted_topics if pref else [],
+        "keywords": pref.keywords if pref else [],
+        "interests": interests,
+    }
+
+
+@api_router.put("/preferences", tags=["preferences"])
+def update_preferences(payload: PreferenceUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    pref = db.query(UserPreference).filter(UserPreference.user_id == user.id).first()
+    if not pref:
+        pref = UserPreference(user_id=user.id)
+        db.add(pref)
+    for field in ("notification_frequency", "email_notifications", "in_app_notifications", "relevance_threshold", "muted_topics", "keywords"):
+        val = getattr(payload, field)
+        if val is not None:
+            setattr(pref, field, val)
+    if payload.interests is not None:
+        db.query(UserInterest).filter(UserInterest.user_id == user.id).delete()
+        for cat in dict.fromkeys(payload.interests):
+            db.add(UserInterest(user_id=user.id, category=cat))
+    db.commit()
+    return {"status": "updated"}
+
+
+# 4. /api/v1/sources
+@api_router.get("/sources", tags=["sources"])
+def list_sources(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    sources = db.query(PolicySource).order_by(PolicySource.name).all()
+    return [{"id": s.id, "name": s.name, "category": s.category, "issuing_authority": s.issuing_authority,
+             "source_url": s.source_url, "connector_type": s.connector_type, "status": s.status,
+             "documents_discovered": s.documents_discovered, "failure_count": s.failure_count,
+             "last_checked_at": s.last_checked_at, "last_success_at": s.last_success_at} for s in sources]
+
+
+@api_router.post("/sources", status_code=201, tags=["sources"])
+def create_source(payload: SourceCreate, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    src = PolicySource(**payload.model_dump())
+    db.add(src)
+    db.commit()
+    db.refresh(src)
+    return {"id": src.id, "name": src.name}
+
+
+# 5. /api/v1/monitoring
+@api_router.post("/monitoring/ingest", tags=["monitoring"])
+def ingest_policy_document(
+    payload: ManualIngestRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Triggers the full 7-agent ingestion, versioning, comparison, impact, verification & notification workflow."""
+    existing_policy = db.query(Policy).filter(Policy.title == payload.policy_title).first()
+    prev_version = existing_policy.versions[-1] if existing_policy and existing_policy.versions else None
+
+    users_data = []
+    for u in db.query(User).filter(User.is_active.is_(True)).all():
+        u_interests = [i.category for i in u.interests]
+        pref = u.preferences
+        users_data.append({
+            "user_id": u.id,
+            "interests": u_interests,
+            "keywords": pref.keywords if pref else [],
+            "muted_topics": pref.muted_topics if pref else [],
+            "relevance_threshold": pref.relevance_threshold if pref else 0.55,
+        })
+
+    result = run_policy_pipeline(
+        source_url=payload.document_url,
+        policy_title=payload.policy_title,
+        policy_category=payload.category,
+        department=payload.department,
+        raw_text=payload.raw_text,
+        previous_raw_text=prev_version.extracted_text if prev_version else None,
+        users=users_data,
+    )
+
+    if result.get("is_duplicate"):
+        return {"status": "duplicate_skipped", "workflow_run_id": result["workflow_run_id"]}
+
+    if not existing_policy:
+        existing_policy = Policy(
+            source_id=payload.source_id,
+            title=payload.policy_title,
+            category=payload.category,
+            department=payload.department,
+            issuing_authority=payload.department,
+            current_version_number=1,
+            summary=payload.raw_text[:300],
+        )
+        db.add(existing_policy)
+        db.flush()
+    else:
+        existing_policy.current_version_number += 1
+
+    new_ver = PolicyVersion(
+        policy_id=existing_policy.id,
+        previous_version_id=prev_version.id if prev_version else None,
+        version_number=existing_policy.current_version_number,
+        document_url=payload.document_url,
+        content_hash=result["extracted_doc"]["content_hash"],
+        extracted_text=payload.raw_text,
+    )
+    db.add(new_ver)
+    db.flush()
+
+    for c in result["extracted_doc"]["clauses"]:
+        db.add(PolicyClause(
+            version_id=new_ver.id,
+            section_heading=c["section_heading"],
+            clause_number=c["clause_number"],
+            clause_type=c["clause_type"],
+            clause_text=c["clause_text"],
+            page_number=c["page_number"],
+            extracted_values=c["extracted_values"],
+        ))
+
+    first_change_id = None
+    for idx, ch in enumerate(result.get("detected_changes", [])):
+        pc = PolicyChange(
+            policy_id=existing_policy.id,
+            old_version_id=prev_version.id if prev_version else None,
+            new_version_id=new_ver.id,
+            change_type=ch["change_type"],
+            change_category=ch["change_category"],
+            significance=ch["significance"],
+            section_reference=ch["section_reference"],
+            old_text=ch["old_text"],
+            new_text=ch["new_text"],
+            summary=ch["summary"],
+            numerical_delta=ch["numerical_delta"],
+            verification_status=result.get("verification_status", "verified"),
+        )
+        db.add(pc)
+        db.flush()
+        if first_change_id is None:
+            first_change_id = pc.id
+        if idx < len(result.get("impact_assessments", [])):
+            imp = result["impact_assessments"][idx]
+            db.add(ImpactAssessment(
+                change_id=pc.id,
+                previous_condition=imp["previous_condition"],
+                updated_condition=imp["updated_condition"],
+                difference_explanation=imp["difference_explanation"],
+                why_it_matters=imp["why_it_matters"],
+                affected_groups=imp["affected_groups"],
+                sample_profile_flags=imp["sample_profile_flags"],
+                uncertainties=imp["uncertainties"],
+                recommended_steps=imp["recommended_steps"],
+            ))
+        db.add(EvidenceReference(
+            change_id=pc.id,
+            version_id=new_ver.id,
+            source_url=payload.document_url,
+            page_number=ch["page_number"],
+            section_reference=ch["section_reference"],
+            excerpt=(ch["new_text"] or ch["old_text"] or "")[:500],
+            claim_type="extracted_fact",
+        ))
+
+    for match in result.get("matched_users", []):
+        db.add(Notification(
+            user_id=match["user_id"],
+            policy_id=existing_policy.id,
+            change_id=first_change_id,
+            title=f"Policy Update: {existing_policy.title}",
+            summary=f"{len(result.get('detected_changes', []))} change(s) detected in {existing_policy.category}.",
+            category=existing_policy.category,
+            relevance_score=match["relevance_score"],
+            verification_status=result.get("verification_status", "verified"),
+        ))
+
+    for log in result.get("execution_logs", []):
+        db.add(AgentExecutionLog(
+            workflow_run_id=log["workflow_run_id"],
+            agent_name=log["agent_name"],
+            policy_id=existing_policy.id,
+            status=log["status"],
+            duration_ms=log["duration_ms"],
+            details=log["details"],
+        ))
+
+    db.commit()
+    return {
+        "status": "processed",
+        "policy_id": existing_policy.id,
+        "version_number": new_ver.version_number,
+        "changes_detected": len(result.get("detected_changes", [])),
+        "verification_status": result.get("verification_status"),
+        "notifications_created": result.get("notifications_created", 0),
+        "llm_status": result.get("llm_status"),
+    }
+
+
+# 6. /api/v1/policies
+@api_router.get("/policies", tags=["policies"])
+def list_policies(
+    category: Optional[str] = None,
+    q: Optional[str] = None,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    query = db.query(Policy)
+    if category:
+        query = query.filter(Policy.category == category)
+    if q:
+        query = query.filter(Policy.title.ilike(f"%{q}%"))
+    total = query.count()
+    items = query.order_by(Policy.updated_at.desc()).offset(offset).limit(limit).all()
+    return {
+        "total": total,
+        "items": [
+            {
+                "id": p.id,
+                "title": p.title,
+                "category": p.category,
+                "department": p.department,
+                "issuing_authority": p.issuing_authority,
+                "current_version_number": p.current_version_number,
+                "summary": p.summary,
+                "updated_at": p.updated_at,
+            }
+            for p in items
+        ],
+    }
+
+
+# 7. /api/v1/versions
+@api_router.get("/versions/{policy_id}", tags=["versions"])
+def list_versions(policy_id: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    versions = db.query(PolicyVersion).filter(PolicyVersion.policy_id == policy_id).order_by(PolicyVersion.version_number.desc()).all()
+    return [
+        {
+            "id": v.id,
+            "version_number": v.version_number,
+            "document_url": v.document_url,
+            "content_hash": v.content_hash,
+            "detected_at": v.detected_at,
+            "page_count": v.page_count,
+        }
+        for v in versions
+    ]
+
+
+# 8. /api/v1/changes
+@api_router.get("/changes", tags=["changes"])
+def list_changes(policy_id: Optional[str] = None, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    q = db.query(PolicyChange)
+    if policy_id:
+        q = q.filter(PolicyChange.policy_id == policy_id)
+    changes = q.order_by(PolicyChange.created_at.desc()).limit(50).all()
+    return [
+        {
+            "id": c.id,
+            "policy_id": c.policy_id,
+            "change_type": c.change_type,
+            "change_category": c.change_category,
+            "significance": c.significance,
+            "section_reference": c.section_reference,
+            "old_text": c.old_text,
+            "new_text": c.new_text,
+            "summary": c.summary,
+            "numerical_delta": c.numerical_delta,
+            "verification_status": c.verification_status,
+            "created_at": c.created_at,
+        }
+        for c in changes
+    ]
+
+
+# 9. /api/v1/impact
+@api_router.get("/impact", tags=["impact"])
+def list_impacts(change_id: Optional[str] = None, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    q = db.query(ImpactAssessment)
+    if change_id:
+        q = q.filter(ImpactAssessment.change_id == change_id)
+    return [
+        {
+            "id": i.id,
+            "change_id": i.change_id,
+            "previous_condition": i.previous_condition,
+            "updated_condition": i.updated_condition,
+            "difference_explanation": i.difference_explanation,
+            "why_it_matters": i.why_it_matters,
+            "affected_groups": i.affected_groups,
+            "sample_profile_flags": i.sample_profile_flags,
+            "uncertainties": i.uncertainties,
+            "recommended_steps": i.recommended_steps,
+            "disclaimer": i.disclaimer,
+        }
+        for i in q.order_by(ImpactAssessment.created_at.desc()).limit(50).all()
+    ]
+
+
+# 10. /api/v1/verification
+@api_router.get("/verification/{change_id}", tags=["verification"])
+def get_verification_evidence(change_id: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    refs = db.query(EvidenceReference).filter(EvidenceReference.change_id == change_id).all()
+    return [
+        {
+            "id": r.id,
+            "source_url": r.source_url,
+            "page_number": r.page_number,
+            "section_reference": r.section_reference,
+            "excerpt": r.excerpt,
+            "claim_type": r.claim_type,
+            "confidence_score": r.confidence_score,
+        }
+        for r in refs
+    ]
+
+
+# 11. /api/v1/notifications
+@api_router.get("/notifications", tags=["notifications"])
+def list_notifications(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    items = db.query(Notification).filter(Notification.user_id == user.id).order_by(Notification.created_at.desc()).all()
+    return [
+        {
+            "id": n.id,
+            "policy_id": n.policy_id,
+            "change_id": n.change_id,
+            "title": n.title,
+            "summary": n.summary,
+            "category": n.category,
+            "relevance_score": n.relevance_score,
+            "verification_status": n.verification_status,
+            "is_read": n.is_read,
+            "is_saved": n.is_saved,
+            "created_at": n.created_at,
+        }
+        for n in items
+    ]
+
+
+@api_router.patch("/notifications/{notification_id}/read", tags=["notifications"])
+def mark_notification_read(notification_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    n = db.query(Notification).filter(Notification.id == notification_id, Notification.user_id == user.id).first()
+    if not n:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    n.is_read = True
+    db.commit()
+    return {"status": "read"}
+
+
+# 12. /api/v1/reports
+@api_router.get("/reports", tags=["reports"])
+def list_reports(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [{"id": r.id, "title": r.title, "report_type": r.report_type, "created_at": r.created_at}
+            for r in db.query(Report).filter(Report.user_id == user.id).order_by(Report.created_at.desc()).all()]
+
+
+@api_router.post("/reports", status_code=201, tags=["reports"])
+def create_report(payload: ReportCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    count = db.query(PolicyChange).count()
+    md = f"# {payload.title}\n\nGenerated for {user.full_name}. Total tracked policy changes: {count}."
+    rep = Report(user_id=user.id, title=payload.title, report_type=payload.report_type, content_markdown=md)
+    db.add(rep)
+    db.commit()
+    db.refresh(rep)
+    return {"id": rep.id, "title": rep.title, "content_markdown": rep.content_markdown}
+
+
+# 13. /api/v1/admin & Dashboard Overview
+@api_router.get("/admin/overview", tags=["admin"])
+def dashboard_overview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    settings = get_settings()
+    return {
+        "monitored_policies": db.query(func.count(Policy.id)).scalar() or 0,
+        "significant_changes": db.query(func.count(PolicyChange.id)).filter(PolicyChange.significance.in_(["high", "critical"])).scalar() or 0,
+        "verified_updates": db.query(func.count(PolicyChange.id)).filter(PolicyChange.verification_status == "verified").scalar() or 0,
+        "unread_notifications": db.query(func.count(Notification.id)).filter(Notification.user_id == user.id, Notification.is_read.is_(False)).scalar() or 0,
+        "active_sources": db.query(func.count(PolicySource.id)).filter(PolicySource.is_active.is_(True)).scalar() or 0,
+        "llm_configured": settings.llm_configured,
+        "email_configured": settings.email_configured,
+    }
+
+
+========== C:\Users\Lenovo\Pictures\ruleweave-ai_gm\ruleweave-ai\backend\app\models\entities.py ==========
+import uuid
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.base import Base, TimestampMixin, utcnow
+
+
+def new_uuid() -> str:
+    return str(uuid.uuid4())
+
+
+# 1. Users
+class User(Base, TimestampMixin):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), default="user", nullable=False)  # user | admin
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    organization: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+
+    preferences: Mapped[Optional["UserPreference"]] = relationship(
+        back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
+    interests: Mapped[List["UserInterest"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    notifications: Mapped[List["Notification"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    saved_policies: Mapped[List["SavedPolicy"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    feedback: Mapped[List["UserFeedback"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+# 2. UserPreferences
+class UserPreference(Base, TimestampMixin):
+    __tablename__ = "user_preferences"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    notification_frequency: Mapped[str] = mapped_column(
+        String(32), default="immediate", nullable=False
+    )  # immediate | daily_digest | weekly_digest
+    email_notifications: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    in_app_notifications: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    relevance_threshold: Mapped[float] = mapped_column(Float, default=0.55, nullable=False)
+    muted_topics: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    keywords: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+
+    user: Mapped["User"] = relationship(back_populates="preferences")
+
+
+# 3. UserInterests
+class UserInterest(Base, TimestampMixin):
+    __tablename__ = "user_interests"
+    __table_args__ = (
+        UniqueConstraint("user_id", "category", "subcategory", name="uq_user_interest_topic"),
+        Index("ix_user_interests_user_category", "user_id", "category"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    category: Mapped[str] = mapped_column(String(100), nullable=False)
+    subcategory: Mapped[str] = mapped_column(String(100), default="General", nullable=False)
+    weight: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+
+    user: Mapped["User"] = relationship(back_populates="interests")
+
+
+# 4. PolicySources
+class PolicySource(Base, TimestampMixin):
+    __tablename__ = "policy_sources"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    issuing_authority: Mapped[str] = mapped_column(String(255), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(1024), unique=True, nullable=False)
+    connector_type: Mapped[str] = mapped_column(
+        String(32), default="rss", nullable=False
+    )  # rss | html | pdf | custom
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    check_interval_seconds: Mapped[int] = mapped_column(Integer, default=3600, nullable=False)
+    last_checked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_success_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="healthy", nullable=False)
+    documents_discovered: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    failure_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    policies: Mapped[List["Policy"]] = relationship(back_populates="source")
+    monitoring_runs: Mapped[List["MonitoringRun"]] = relationship(
+        back_populates="source", cascade="all, delete-orphan"
+    )
+
+
+# 5. Policies
+class Policy(Base, TimestampMixin):
+    __tablename__ = "policies"
+    __table_args__ = (Index("ix_policies_category_dept", "category", "department"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    source_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_sources.id", ondelete="RESTRICT"), nullable=False
+    )
+    policy_identifier: Mapped[Optional[str]] = mapped_column(String(120), unique=True, nullable=True)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    category: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    department: Mapped[str] = mapped_column(String(255), nullable=False)
+    issuing_authority: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
+    current_version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    source: Mapped["PolicySource"] = relationship(back_populates="policies")
+    versions: Mapped[List["PolicyVersion"]] = relationship(
+        back_populates="policy",
+        cascade="all, delete-orphan",
+        order_by="PolicyVersion.version_number",
+    )
+
+
+# 6. PolicyVersions (Append-only immutable history)
+class PolicyVersion(Base):
+    __tablename__ = "policy_versions"
+    __table_args__ = (
+        UniqueConstraint("policy_id", "version_number", name="uq_policy_version_num"),
+        Index("ix_policy_versions_hash", "content_hash"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    policy_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policies.id", ondelete="CASCADE"), nullable=False
+    )
+    previous_version_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("policy_versions.id", ondelete="SET NULL"), nullable=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    document_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    storage_path: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    document_format: Mapped[str] = mapped_column(String(32), default="pdf", nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    extracted_text: Mapped[str] = mapped_column(Text, nullable=False)
+    page_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    publication_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    effective_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    extraction_status: Mapped[str] = mapped_column(String(32), default="completed", nullable=False)
+    metadata_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+    policy: Mapped["Policy"] = relationship(back_populates="versions")
+    clauses: Mapped[List["PolicyClause"]] = relationship(
+        back_populates="version", cascade="all, delete-orphan"
+    )
+
+
+# 7. PolicyClauses
+class PolicyClause(Base):
+    __tablename__ = "policy_clauses"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    version_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_versions.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    section_heading: Mapped[str] = mapped_column(String(255), nullable=False)
+    clause_number: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    clause_type: Mapped[str] = mapped_column(
+        String(64), default="general", nullable=False
+    )  # eligibility | financial_threshold | deadline | obligation | restriction | administrative
+    clause_text: Mapped[str] = mapped_column(Text, nullable=False)
+    page_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    extracted_values: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+    version: Mapped["PolicyVersion"] = relationship(back_populates="clauses")
+
+
+# 8. PolicyChanges
+class PolicyChange(Base, TimestampMixin):
+    __tablename__ = "policy_changes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    policy_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policies.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    old_version_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("policy_versions.id", ondelete="SET NULL"), nullable=True
+    )
+    new_version_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_versions.id", ondelete="CASCADE"), nullable=False
+    )
+    change_type: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # added | removed | modified
+    change_category: Mapped[str] = mapped_column(
+        String(64), index=True, nullable=False
+    )  # eligibility | financial_threshold | deadline | obligation | restriction | administrative | other
+    significance: Mapped[str] = mapped_column(
+        String(32), default="medium", nullable=False
+    )  # low | medium | high | critical
+    section_reference: Mapped[str] = mapped_column(String(255), nullable=False)
+    old_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    new_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    numerical_delta: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    verification_status: Mapped[str] = mapped_column(
+        String(32), default="pending", nullable=False
+    )  # verified | partially_verified | requires_review | pending
+
+    impacts: Mapped[List["ImpactAssessment"]] = relationship(
+        back_populates="change", cascade="all, delete-orphan"
+    )
+    evidence: Mapped[List["EvidenceReference"]] = relationship(
+        back_populates="change", cascade="all, delete-orphan"
+    )
+
+
+# 9. ImpactAssessments
+class ImpactAssessment(Base, TimestampMixin):
+    __tablename__ = "impact_assessments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    change_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_changes.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    previous_condition: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_condition: Mapped[str] = mapped_column(Text, nullable=False)
+    difference_explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    why_it_matters: Mapped[str] = mapped_column(Text, nullable=False)
+    affected_groups: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    sample_profile_flags: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    uncertainties: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    recommended_steps: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    disclaimer: Mapped[str] = mapped_column(
+        Text,
+        default="Informational analysis only; not a legal or official eligibility determination.",
+        nullable=False,
+    )
+
+    change: Mapped["PolicyChange"] = relationship(back_populates="impacts")
+
+
+# 10. EvidenceReferences
+class EvidenceReference(Base):
+    __tablename__ = "evidence_references"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    change_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_changes.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    version_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_versions.id", ondelete="CASCADE"), nullable=False
+    )
+    source_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    page_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    section_reference: Mapped[str] = mapped_column(String(255), nullable=False)
+    excerpt: Mapped[str] = mapped_column(Text, nullable=False)
+    claim_type: Mapped[str] = mapped_column(
+        String(32), default="extracted_fact", nullable=False
+    )  # extracted_fact | ai_interpretation | potential_implication | unverified
+    confidence_score: Mapped[float] = mapped_column(Float, default=0.9, nullable=False)
+
+    change: Mapped["PolicyChange"] = relationship(back_populates="evidence")
+
+
+# 11. Notifications
+class Notification(Base, TimestampMixin):
+    __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_user_read", "user_id", "is_read"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    policy_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policies.id", ondelete="CASCADE"), nullable=False
+    )
+    change_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("policy_changes.id", ondelete="SET NULL"), nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(100), nullable=False)
+    relevance_score: Mapped[float] = mapped_column(Float, default=0.75, nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(32), default="verified", nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_saved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    user: Mapped["User"] = relationship(back_populates="notifications")
+
+
+# 12. NotificationHistory
+class NotificationHistory(Base):
+    __tablename__ = "notification_history"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    notification_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("notifications.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    channel: Mapped[str] = mapped_column(String(32), nullable=False)  # in_app | email
+    delivery_status: Mapped[str] = mapped_column(String(32), nullable=False)  # sent | failed | skipped
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+# 13. UserFeedback
+class UserFeedback(Base, TimestampMixin):
+    __tablename__ = "user_feedback"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    policy_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policies.id", ondelete="CASCADE"), nullable=False
+    )
+    action: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # opened | saved | dismissed | marked_important
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="feedback")
+
+
+# 14. MonitoringRuns
+class MonitoringRun(Base):
+    __tablename__ = "monitoring_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    source_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policy_sources.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False)  # running | completed | failed
+    documents_found: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    new_versions_created: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
+    source: Mapped["PolicySource"] = relationship(back_populates="monitoring_runs")
+
+
+# 15. AgentExecutionLogs
+class AgentExecutionLog(Base):
+    __tablename__ = "agent_execution_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    workflow_run_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    agent_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    policy_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)  # started | completed | failed | skipped
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    details: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+# 16. SavedPolicies
+class SavedPolicy(Base, TimestampMixin):
+    __tablename__ = "saved_policies"
+    __table_args__ = (UniqueConstraint("user_id", "policy_id", name="uq_user_saved_policy"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    policy_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("policies.id", ondelete="CASCADE"), nullable=False
+    )
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="saved_policies")
+
+
+# 17. Reports
+class Report(Base, TimestampMixin):
+    __tablename__ = "reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    report_type: Mapped[str] = mapped_column(String(64), default="policy_digest", nullable=False)
+    parameters: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    content_markdown: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+========== C:\Users\Lenovo\Pictures\ruleweave-ai_gm\ruleweave-ai\backend\app\models\__init__.py ==========
+from app.models.entities import (
+    User,
+    UserPreference,
+    UserInterest,
+    PolicySource,
+    Policy,
+    PolicyVersion,
+    PolicyClause,
+    PolicyChange,
+    ImpactAssessment,
+    EvidenceReference,
+    Notification,
+    NotificationHistory,
+    UserFeedback,
+    MonitoringRun,
+    AgentExecutionLog,
+    SavedPolicy,
+    Report,
+)
+
+__all__ = [
+    "User",
+    "UserPreference",
+    "UserInterest",
+    "PolicySource",
+    "Policy",
+    "PolicyVersion",
+    "PolicyClause",
+    "PolicyChange",
+    "ImpactAssessment",
+    "EvidenceReference",
+    "Notification",
+    "NotificationHistory",
+    "UserFeedback",
+    "MonitoringRun",
+    "AgentExecutionLog",
+    "SavedPolicy",
+    "Report",
+]
